@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>مراقب الدوام</title>
+<style>
+:root{--green:#16845b;--green2:#e8f6ef;--ink:#17221d;--muted:#718078;--line:#e7ece9;--bg:#f6f8f7;--red:#d94b4b;--amber:#bd7a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 16px 14px;position:sticky;top:0;z-index:3}
+.wrap{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px}.logo{width:44px;height:44px;border-radius:14px;background:var(--green2);display:grid;place-items:center;color:var(--green);font-size:23px}.brand h1{font-size:19px;margin:0}.brand small{color:var(--muted)}
+button,input,select{font:inherit}button{border:0;border-radius:12px;padding:11px 13px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:#f0f3f1;color:#34443b}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:8px 10px;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}.date{color:var(--muted);font-size:13px;margin:3px 2px 14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 9px}.stat b{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:7px;margin:17px 0;overflow:auto}.tab{white-space:nowrap;background:#fff;color:#526158;border:1px solid var(--line)}.tab.active{background:var(--green2);color:var(--green);border-color:#cce9da}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px}.panel h2{font-size:16px;margin:0 0 13px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.employee{padding:13px 0;border-top:1px solid var(--line)}.employee:first-of-type{border-top:0}.name{font-weight:750}.meta{font-size:12px;color:var(--muted);margin-top:4px}.pill{font-size:11px;border-radius:30px;padding:5px 9px;background:#f0f3f1;color:#526158;white-space:nowrap}.present{background:#e8f6ef;color:#16845b}.late,.break{background:#fff5e4;color:#a76a0c}.absent{background:#fff0f0;color:#d94b4b}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.actions button{font-size:12px;padding:8px 10px}.actions .secondary{background:#f1f4f2}
+label{display:block;font-size:13px;color:#526158;margin:10px 0 5px}input,select{width:100%;border:1px solid #dfe6e2;border-radius:11px;padding:11px;background:#fff;color:var(--ink);outline:none}input:focus,select:focus{border-color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{width:100%;margin-top:13px}.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:14px}
+.log{border-top:1px solid var(--line);padding:10px 0;font-size:13px}.log small{display:block;color:var(--muted);margin-top:3px}
+.notice{padding:11px 12px;border-radius:12px;background:#fff7e8;color:#875a12;font-size:12px;line-height:1.6;margin-bottom:12px}
+footer{text-align:center;color:#98a39d;font-size:11px;padding:15px}
+@media(max-width:430px){.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr 1fr}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><div class="logo">✓</div><div><h1>مراقب الدوام</h1><small>إدارة حضور الموظفين والاستراحات</small></div></div><button class="small secondary" id="notifyBtn">تفعيل التنبيهات</button></div></header>
+<main>
+<div class="date" id="today"></div>
+<div class="stats">
+ <div class="stat"><b id="sPresent">0</b><span>حاضر</span></div>
+ <div class="stat"><b id="sBreak">0</b><span>استراحة</span></div>
+ <div class="stat"><b id="sLate">0</b><span>متأخر</span></div>
+ <div class="stat"><b id="sAbsent">0</b><span>لم يحضر</span></div>
+</div>
+<div class="tabs">
+ <button class="tab active" data-tab="home">الموظفون</button><button class="tab" data-tab="add">إضافة موظف</button><button class="tab" data-tab="history">السجل اليومي</button>
+</div>
+<section id="home" class="view">
+ <div class="notice">سجّل كل حركة من هذا الجهاز. التطبيق يحسب التأخير والاستراحة حسب المواعيد التي تدخلها.</div>
+ <div class="panel"><div class="row"><h2>قائمة الموظفين</h2><button class="small" onclick="showTab('add')">＋ إضافة</button></div><div id="employees"></div></div>
+</section>
+<section id="add" class="view hidden">
+ <div class="panel"><h2 id="formTitle">إضافة موظف جديد</h2>
+ <form id="empForm">
+  <input type="hidden" id="empId">
+  <label>اسم الموظف</label><input id="name" required placeholder="مثلاً: أحمد محمد">
+  <div class="grid2"><div><label>بداية الدوام</label><input type="time" id="start" required value="09:00"></div><div><label>نهاية الدوام</label><input type="time" id="end" required value="17:00"></div></div>
+  <div class="grid2"><div><label>بداية الاستراحة</label><input type="time" id="breakStart" value="13:00"></div><div><label>مدة الاستراحة بالدقائق</label><input type="number" id="breakDuration" min="0" value="30"></div></div>
+  <button class="full" type="submit">حفظ الموظف</button>
+  <button class="full secondary hidden" type="button" id="cancelEdit">إلغاء التعديل</button>
+ </form></div>
+</section>
+<section id="history" class="view hidden"><div class="panel"><h2>سجل حركات اليوم</h2><div id="logs"></div></div></section>
+<footer>تُحفظ البيانات على هذا الجهاز فقط — احتفظ بنسخة احتياطية دورياً.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key='staff_monitor_v1';
+let db=JSON.parse(localStorage.getItem(key)||'{"employees":[],"logs":[]}');
+const todayKey=()=>new Date().toLocaleDateString('en-CA');
+const timeNow=()=>new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'});
+const stamp=()=>new Date().toISOString();
+function save(){localStorage.setItem(key,JSON.stringify(db));render()}
+function dayLogs(id){return db.logs.filter(x=>x.day===todayKey()&&x.id===id)}
+function lastState(id){let a=dayLogs(id);return a.length?a[a.length-1].type:'none'}
+function log(id,type,extra=''){let e=db.employees.find(x=>x.id===id);db.logs.push({id,name:e.name,type,extra,day:todayKey(),time:timeNow(),stamp:stamp()});save()}
+function status(e){
+ let s=lastState(e.id), first=dayLogs(e.id).find(x=>x.type==='حضور');
+ if(s==='استراحة')return ['استراحة','break'];
+ if(s==='حضور'||s==='عودة من الاستراحة')return ['حاضر','present'];
+ if(s==='انصراف')return ['انصرف',''];
+ if(first)return ['حاضر','present'];
+ let now=new Date(),[h,m]=e.start.split(':').map(Number),start=new Date();start.setHours(h,m,0,0);
+ if(now>start)return ['لم يسجل حضوره','absent'];
+ return ['لم يبدأ الدوام',''];
+}
+function render(){
+ $('today').textContent=new Date().toLocaleDateString('ar-IQ',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ let counts={present:0,break:0,late:0,absent:0};
+ db.employees.forEach(e=>{let [t,c]=status(e);if(c==='present')counts.present++;if(c==='break')counts.break++;if(c==='absent')counts.absent++;let a=dayLogs(e.id).find(x=>x.type==='حضور');if(a&&a.extra.includes('متأخر'))counts.late++});
+ $('sPresent').textContent=counts.present;$('sBreak').textContent=counts.break;$('sLate').textContent=counts.late;$('sAbsent').textContent=counts.absent;
+ $('employees').innerHTML=db.employees.length?'':'<div class="empty">ما في موظفين بعد. اضغط «إضافة» لتبدأ.</div>';
+ db.employees.forEach(e=>{
+  let [st,cl]=status(e),logs=dayLogs(e.id),last=logs[logs.length-1];
+  let div=document.createElement('div');div.className='employee';
+  div.innerHTML=`<div class="row"><div><div class="name"></div><div class="meta"></div></div><span class="pill ${cl}">${st}</span></div><div class="actions"></div>`;
+  div.querySelector('.name').textContent=e.name;div.querySelector('.meta').textContent=`الدوام ${e.start} – ${e.end} · الاستراحة ${e.breakDuration} دقيقة`;
+  let box=div.querySelector('.actions');
+  const add=(txt,cls,fn)=>{let b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=fn;box.append(b)};
+  if(!logs.some(x=>x.type==='حضور'))add('تسجيل حضور','',()=>{let late=new Date()>new Date(new Date().setHours(...e.start.split(':').map(Number),0,0));log(e.id,'حضور',late?'متأخر':'' );});
+  if(last?.type==='حضور'||last?.type==='عودة من الاستراحة')add('بدء استراحة','secondary',()=>log(e.id,'استراحة'));
+  if(last?.type==='استراحة')add('إنهاء الاستراحة','',()=>log(e.id,'عودة من الاستراحة'));
+  if(last?.type!=='انصراف'&&logs.some(x=>x.type==='حضور'))add('تسجيل انصراف','secondary',()=>log(e.id,'انصراف'));
+  add('تعديل','secondary',()=>editEmp(e.id));
+  add('حذف','danger',()=>{if(confirm('حذف الموظف وسجلاته؟')){db.employees=db.employees.filter(x=>x.id!==e.id);save()}});
+  $('employees').append(div);
+ });
+ $('logs').innerHTML=db.logs.filter(x=>x.day===todayKey()).slice().reverse().map(x=>`<div class="log"><b>${esc(x.name)}</b> — ${esc(x.type)} <span>${esc(x.time)}</span><small>${esc(x.extra)}</small></div>`).join('')||'<div class="empty">لا توجد حركات مسجلة اليوم.</div>';
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showTab(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function editEmp(id){let e=db.employees.find(x=>x.id===id);$('empId').value=e.id;$('name').value=e.name;$('start').value=e.start;$('end').value=e.end;$('breakStart').value=e.breakStart;$('breakDuration').value=e.breakDuration;$('formTitle').textContent='تعديل بيانات الموظف';$('cancelEdit').classList.remove('hidden');showTab('add')}
+$('cancelEdit').onclick=()=>{ $('empForm').reset();$('empId').value='';$('formTitle').textContent='إضافة موظف جديد';$('cancelEdit').classList.add('hidden')};
+$('empForm').onsubmit=e=>{e.preventDefault();let id=$('empId').value||String(Date.now());let obj={id,name:$('name').value.trim(),start:$('start').value,end:$('end').value,breakStart:$('breakStart').value,breakDuration:Number($('breakDuration').value||0)};let i=db.employees.findIndex(x=>x.id===id);if(i<0)db.employees.push(obj);else db.employees[i]=obj;$('empForm').reset();$('empId').value='';$('formTitle').textContent='إضافة موظف جديد';$('cancelEdit').classList.add('hidden');save();showTab('home')};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('المتصفح لا يدعم التنبيهات');return}let p=await Notification.requestPermission();alert(p==='granted'?'تم تفعيل التنبيهات على هذا الجهاز':'لم يتم السماح بالتنبيهات')};
+function checkAlerts(){
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ let now=new Date(),minute=now.getHours()*60+now.getMinutes();
+ db.employees.forEach(e=>{
+  let [h,m]=e.start.split(':').map(Number),start=h*60+m;
+  if(minute>=start+10&&!dayLogs(e.id).some(x=>x.type==='حضور')&&!sessionStorage.getItem('late_'+todayKey()+'_'+e.id)){new Notification('تأخر عن الدوام',{body:e.name+' لم يسجل حضوره بعد'});sessionStorage.setItem('late_'+todayKey()+'_'+e.id,'1')}
+  let [bh,bm]=e.breakStart.split(':').map(Number),bs=bh*60+bm;
+  if(e.breakDuration>0&&minute>bs+e.breakDuration&&!dayLogs(e.id).some(x=>x.type==='عودة من الاستراحة')&&dayLogs(e.id).some(x=>x.type==='استراحة')&&!sessionStorage.getItem('break_'+todayKey()+'_'+e.id)){new Notification('تأخر بالاستراحة',{body:e.name+' تجاوز وقت الاستراحة المحدد'});sessionStorage.setItem('break_'+todayKey()+'_'+e.id,'1')}
+ });
+}
+render();setInterval(()=>{checkAlerts();render()},30000);
+</script>
+</body></html>
